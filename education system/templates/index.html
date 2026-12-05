@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduCare</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+
+        <main>
+            <section class="welcome">
+                <div>
+                    <p class="eyebrow">STUDENT MANAGEMENT</p>
+                    <h1>Every student deserves a chance to succeed.</h1>
+                    <p class="welcome-copy">Add student details, monitor attendance, and identify students who may need extra support.</p>
+                </div>
+                <div class="student-total">
+                    <span>Total students</span>
+                    <strong id="studentCount">{{ total_students }}</strong>
+                </div>
+            </section>
+
+            <section class="dashboard-grid">
+                <div class="form-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">NEW RECORD</p>
+                            <h2>Add a student</h2>
+                        </div>
+                        <span class="required-note">* Required</span>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="flash {{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    <div id="msgBox"></div>
+
+                    <form id="studentForm" action="/add" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-grid">
+                            <label>
+                                <span>USN *</span>
+                                <input type="text" name="usn" placeholder="e.g. USN-001" required>
+                            </label>
+                            <label>
+                                <span>Student name *</span>
+                                <input type="text" name="name" placeholder="Full name" required>
+                            </label>
+                            <label>
+                                <span>Father's name *</span>
+                                <input type="text" name="father_name" placeholder="Father's name" required>
+                            </label>
+                            <label>
+                                <span>Mother's name *</span>
+                                <input type="text" name="mother_name" placeholder="Mother's name" required>
+                            </label>
+                            <label class="wide">
+                                <span>Home address *</span>
+                                <input type="text" name="address" placeholder="Student address" required>
+                            </label>
+                            <label class="wide">
+                                <span>Parent phone number *</span>
+                                <input type="text" name="parent_phone" placeholder="+91 98765 43210" required>
+                            </label>
+                        </div>
+                        <p class="form-note">Attendance and marks can be entered later from their own pages.</p>
+                        <button class="primary-button" type="submit">
+                            <span>Add student</span>
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </form>
+                </div>
+
+                <aside class="quick-actions">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">SHORTCUTS</p>
+                            <h2>Quick actions</h2>
+                        </div>
+                    </div>
+                    <a class="action-card" href="/report">
+                        <span class="action-icon report-icon">R</span>
+                        <span>
+                            <strong>View reports</strong>
+                            <small>Review student performance</small>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="action-card" href="{{ url_for('daily_attendance') }}">
+                        <span class="action-icon attendance-icon">A</span>
+                        <span>
+                            <strong>Take attendance</strong>
+                            <small>Mark today's attendance</small>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </aside>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const form = document.getElementById('studentForm');
+        const msgBox = document.getElementById('msgBox');
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch('/add', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    msgBox.className = 'flash success';
+                    msgBox.textContent = data.message;
+                    document.getElementById('studentCount').textContent = data.total_students;
+                    form.reset();
+                } else {
+                    msgBox.className = 'flash error';
+                    msgBox.textContent = data.message || 'Something went wrong.';
+                }
+            } catch (error) {
+                msgBox.className = 'flash error';
+                msgBox.textContent = 'Error adding student.';
+            }
+        });
+    </script>
+</body>
+</html>

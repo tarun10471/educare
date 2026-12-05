@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage accounts · EduCare</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+        <main class="container">
+            <h1>Manage accounts</h1>
+            <p>Create or reset staff and student passwords. Passwords must be at least 12 characters.</p>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <section class="account-grid">
+                <form class="account-panel" method="POST" action="{{ url_for('manage_accounts') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="account_type" value="staff">
+                    <h2>Staff account</h2>
+                    <label for="staff-username">Username</label>
+                    <input id="staff-username" name="username" pattern="[A-Za-z0-9._-]{3,64}" required>
+                    <label for="staff-password">Password</label>
+                    <input id="staff-password" type="password" name="password" minlength="12" autocomplete="new-password" required>
+                    <button type="submit">Create or reset staff account</button>
+                </form>
+
+                <form class="account-panel" method="POST" action="{{ url_for('manage_accounts') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="account_type" value="student">
+                    <h2>Student account</h2>
+                    <label for="student-id">Student</label>
+                    <select id="student-id" name="student_id" required>
+                        <option value="">Choose a student</option>
+                        {% for student in students_for_account %}
+                        <option value="{{ student['id'] }}">{{ student['name'] }} · {{ student['usn'] }}{% if student['account_id'] %} (account exists){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="student-password">Password</label>
+                    <input id="student-password" type="password" name="password" minlength="12" autocomplete="new-password" required>
+                    <button type="submit">Create or reset student account</button>
+                </form>
+            </section>
+
+            <h2>Existing accounts</h2>
+            <table>
+                <thead><tr><th>Username / USN</th><th>Role</th><th>Created</th></tr></thead>
+                <tbody>
+                    {% for account in accounts %}
+                    <tr>
+                        <td>{{ account['username'] }}</td>
+                        <td>{{ account['role'] }}</td>
+                        <td>{{ account['created_at'] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">No accounts have been created.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </main>
+    </div>
+</body>
+</html>

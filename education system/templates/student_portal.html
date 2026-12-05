@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My record · EduCare</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+        <main class="container">
+            <h1>My student record</h1>
+            <p class="usn">USN: {{ student['usn'] }}</p>
+            <h2>{{ student['name'] }}</h2>
+            <section class="summary">
+                <article class="card">
+                    <h3>Attendance</h3>
+                    <p>{{ student['attendance'] ~ '%' if student['attendance'] is not none else 'Pending' }}</p>
+                </article>
+                <article class="card">
+                    <h3>Overall marks</h3>
+                    <p>{{ student['marks'] if student['marks'] is not none else 'Pending' }}</p>
+                </article>
+                <article class="card">
+                    <h3>Status</h3>
+                    <p class="status-value">{{ 'Not assessed' if student['status'] == 'PENDING' else student['status'] }}</p>
+                </article>
+            </section>
+
+            <h2>Subject marks</h2>
+            <table>
+                <thead><tr><th>Exam</th><th>Subject</th><th>Marks</th></tr></thead>
+                <tbody>
+                    {% for mark in subject_marks %}
+                    <tr><td>{{ mark['exam_type'] }}</td><td>{{ mark['subject'] }}</td><td>{{ mark['marks'] }}/100</td></tr>
+                    {% else %}
+                    <tr><td colspan="3">No subject marks recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h2>Attendance history</h2>
+            <table>
+                <thead><tr><th>Date</th><th>Subject</th><th>Class/session</th><th>Attendance</th></tr></thead>
+                <tbody>
+                    {% for record in attendance_records %}
+                    <tr>
+                        <td>{{ record['attendance_date'] }}</td>
+                        <td>{{ record['subject'] }}</td>
+                        <td>{{ record['session_name'] }}</td>
+                        <td>{{ 'Present' if record['attended'] else 'Absent' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4">No attendance recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </main>
+    </div>
+</body>
+</html>

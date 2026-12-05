@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Attendance</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+    </div>
+    <main class="container">
+        <h1>Daily Attendance</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form class="date-form" method="GET" action="{{ url_for('daily_attendance') }}">
+            <label for="date">Choose class date</label>
+            <input id="date" type="date" name="date" value="{{ selected_date }}" max="{{ today }}" required>
+            <label for="subject">Subject</label>
+            <input id="subject" type="text" name="subject" list="subject-list" value="{{ selected_subject }}" placeholder="Subject name" required>
+            <datalist id="subject-list">
+                {% for item in subjects %}
+                <option value="{{ item['subject'] }}">
+                {% endfor %}
+            </datalist>
+            <label for="session-name">Class / session</label>
+            <input id="session-name" type="text" name="session_name" list="session-list" value="{{ selected_session }}" maxlength="80" placeholder="e.g. Period 1" required>
+            <datalist id="session-list">
+                {% for item in sessions %}
+                <option value="{{ item['session_name'] }}">
+                {% endfor %}
+            </datalist>
+            <button type="submit">Open Register</button>
+        </form>
+
+        {% if students and selected_subject %}
+        <form class="attendance-form" method="POST" action="{{ url_for('daily_attendance') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="date" value="{{ selected_date }}">
+            <input type="hidden" name="subject" value="{{ selected_subject }}">
+            <input type="hidden" name="session_name" value="{{ selected_session }}">
+            <p>Register: {{ selected_subject }} · {{ selected_session }} · {{ selected_date }}</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>USN</th>
+                        <th>Student</th>
+                        <th>Overall Attendance</th>
+                        <th>{{ selected_subject }} Attendance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student['usn'] }}</td>
+                        <td>{{ student['name'] }}</td>
+                        <td>{{ student['attendance'] }}%</td>
+                        <td>
+                            <select name="attendance_{{ student['id'] }}" required>
+                                <option value="" {% if student['daily_attended'] is none %}selected{% endif %}>Not marked</option>
+                                <option value="present" {% if student['daily_attended'] == 1 %}selected{% endif %}>Present</option>
+                                <option value="absent" {% if student['daily_attended'] == 0 %}selected{% endif %}>Absent</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <button type="submit">Save Attendance</button>
+        </form>
+        {% elif students %}
+        <p>Choose a class/session name for each register. You can record multiple sessions for the same subject and date.</p>
+        {% else %}
+        <p>No students have been added yet. <a href="{{ url_for('home') }}">Add a student</a>.</p>
+        {% endif %}
+
+        <nav class="links">
+            <a class="secondary" href="{{ url_for('report') }}">Back to Report</a>
+            <a class="secondary" href="{{ url_for('home') }}">Add Student</a>
+        </nav>
+    </main>
+</body>
+</html>

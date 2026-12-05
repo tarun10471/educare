@@ -1,0 +1,27 @@
+<header class="topbar">
+    <a class="brand" href="{{ url_for('student_portal') if current_user_role == 'student' else url_for('home') }}" aria-label="EduCare home">
+        <span class="brand-mark">E</span>
+        <span>
+            <strong>EduCare</strong>
+            <small>{{ current_username }}</small>
+        </span>
+    </a>
+    <nav class="topnav" aria-label="Main navigation">
+        {% if current_user_role == 'student' %}
+        <a class="{% if request.endpoint == 'student_portal' %}active{% endif %}" href="{{ url_for('student_portal') }}">My record</a>
+        {% else %}
+        <a class="{% if request.endpoint == 'home' %}active{% endif %}" href="{{ url_for('home') }}">Dashboard</a>
+        <a class="{% if request.endpoint == 'daily_attendance' %}active{% endif %}" href="{{ url_for('daily_attendance') }}">Attendance</a>
+        <a class="{% if request.endpoint in ('report', 'student_profile', 'edit_student') %}active{% endif %}" href="{{ url_for('report') }}">Reports</a>
+        <a class="{% if request.endpoint == 'subject_marks' %}active{% endif %}" href="{{ url_for('subject_marks') }}">Marks</a>
+        {% if current_user_role == 'admin' %}
+        <a class="{% if request.endpoint == 'manage_accounts' %}active{% endif %}" href="{{ url_for('manage_accounts') }}">Accounts</a>
+        {% endif %}
+        {% endif %}
+        <a class="{% if request.endpoint == 'change_password' %}active{% endif %}" href="{{ url_for('change_password') }}">Password</a>
+        <form class="logout-form" action="{{ url_for('logout') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Sign out</button>
+        </form>
+    </nav>
+</header>

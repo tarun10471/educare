@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in · EduCare</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <main class="container auth-container">
+        <div class="brand auth-brand">
+            <span class="brand-mark">E</span>
+            <span><strong>EduCare</strong><small>Student Success</small></span>
+        </div>
+        <p class="eyebrow">SECURE ACCESS</p>
+        <h1>Sign in to EduCare</h1>
+        <p>Staff use their username. Students use their USN. Both need their password.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="username">Username or student USN</label>
+            <input id="username" type="text" name="username" autocomplete="username" required autofocus>
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
+            <button type="submit">Sign in</button>
+        </form>
+        <p class="auth-note">Accounts are provided by your school administrator. There is no public sign-up.</p>
+    </main>
+</body>
+</html>

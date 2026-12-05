@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Student</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+    </div>
+    <div class="container">
+        <h1>Edit Student</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('edit_student', student_id=student['id']) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="usn" value="{{ student['usn'] }}" required>
+            <input type="text" name="name" value="{{ student['name'] }}" required>
+            <input type="text" name="father_name" value="{{ student['father_name'] or '' }}" placeholder="Father's Name" required>
+            <input type="text" name="mother_name" value="{{ student['mother_name'] or '' }}" placeholder="Mother's Name" required>
+            <input type="text" name="address" value="{{ student['address'] or '' }}" placeholder="Home Address" required>
+            <label for="attendance">Overall attendance % (leave both assessment fields blank to keep pending)</label>
+            <input id="attendance" type="number" name="attendance" min="0" max="100" step="0.01" value="{{ student['attendance'] if student['attendance'] is not none else '' }}" placeholder="Attendance %">
+            <label for="marks">Overall marks %</label>
+            <input id="marks" type="number" name="marks" min="0" max="100" step="0.01" value="{{ student['marks'] if student['marks'] is not none else '' }}" placeholder="Marks %">
+            <input type="text" name="parent_phone" value="{{ student['parent_phone'] or '' }}" placeholder="Parent Phone Number" required>
+            <button type="submit">Update Student</button>
+        </form>
+
+        <div class="links">
+            <a href="{{ url_for('report') }}">Back to Report</a>
+        </div>
+    </div>
+</body>
+</html>

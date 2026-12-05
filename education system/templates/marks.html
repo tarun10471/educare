@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject marks · EduCare</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+        <main class="container">
+            <h1>Subject-wise marks</h1>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            <form class="filter-bar" method="GET" action="{{ url_for('subject_marks') }}">
+                <label for="subject-filter">Subject</label>
+                <input id="subject-filter" name="subject" list="subject-list" value="{{ selected_subject }}" placeholder="Enter or choose a subject" required>
+                <datalist id="subject-list">
+                    {% for item in subjects %}<option value="{{ item['subject'] }}">{% endfor %}
+                </datalist>
+                <label for="exam-filter">Exam</label>
+                <select id="exam-filter" name="exam_type" required>
+                    <option value="">Choose exam type</option>
+                    {% for exam_type in exam_types %}
+                    <option value="{{ exam_type }}" {% if selected_exam_type == exam_type %}selected{% endif %}>{{ exam_type }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Open marks register</button>
+            </form>
+
+            {% if selected_subject and selected_exam_type %}
+            <form method="POST" action="{{ url_for('subject_marks') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="subject" value="{{ selected_subject }}">
+                <input type="hidden" name="exam_type" value="{{ selected_exam_type }}">
+                <h2>{{ selected_subject }} · {{ selected_exam_type }}</h2>
+                <table>
+                    <thead><tr><th>USN</th><th>Student</th><th>Marks (0–100)</th></tr></thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student['usn'] }}</td>
+                            <td>{{ student['name'] }}</td>
+                            <td><input type="number" name="marks_{{ student['id'] }}" min="0" max="100" step="0.01" value="{{ student['subject_marks'] if student['subject_marks'] is not none else '' }}"></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3">No students have been added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if students %}<button type="submit">Save marks</button>{% endif %}
+            </form>
+            {% else %}
+            <p>Choose an exam type and enter a subject to open its marks register.</p>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

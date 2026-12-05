@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Report</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+    </div>
+    <div class="container">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">ACADEMIC OVERVIEW</p>
+                <h1>Student report</h1>
+                <p class="page-copy">Review attendance, subject marks, and student support needs.</p>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="summary">
+            <div class="card metric-card">
+                <h3>Total</h3>
+                <p>{{ summary.total }}</p>
+            </div>
+            <div class="card metric-card">
+                <h3>Safe</h3>
+                <p>{{ summary.safe }}</p>
+            </div>
+            <div class="card metric-card">
+                <h3>Medium Risk</h3>
+                <p>{{ summary.medium }}</p>
+            </div>
+            <div class="card metric-card">
+                <h3>High Risk</h3>
+                <p>{{ summary.high }}</p>
+            </div>
+            <div class="card metric-card">
+                <h3>Not Assessed</h3>
+                <p>{{ summary.pending }}</p>
+            </div>
+        </div>
+
+        <form class="filter-bar" action="{{ url_for('report') }}" method="GET">
+            <input type="text" name="q" value="{{ search }}" placeholder="Search by name">
+            <select name="status">
+                <option value="">All Status</option>
+                <option value="SAFE" {% if status_filter == 'SAFE' %}selected{% endif %}>SAFE</option>
+                <option value="MEDIUM RISK" {% if status_filter == 'MEDIUM RISK' %}selected{% endif %}>MEDIUM RISK</option>
+                <option value="HIGH RISK" {% if status_filter == 'HIGH RISK' %}selected{% endif %}>HIGH RISK</option>
+                <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>NOT ASSESSED</option>
+            </select>
+            <select name="attendance">
+                <option value="">All attendance</option>
+                <option value="present" {% if attendance_filter == 'present' %}selected{% endif %}>Present today</option>
+                <option value="absent" {% if attendance_filter == 'absent' %}selected{% endif %}>Absent today</option>
+            </select>
+            <select name="exam_type" aria-label="Filter subject marks by exam">
+                <option value="">All exam types</option>
+                {% for exam_type in exam_types %}
+                <option value="{{ exam_type }}" {% if exam_type_filter == exam_type %}selected{% endif %}>{{ exam_type }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Filter</button>
+            <a href="{{ url_for('export_students', q=search, status=status_filter, attendance=attendance_filter) }}">Download CSV</a>
+            <a href="{{ url_for('daily_attendance') }}">Daily Attendance</a>
+            <a href="{{ url_for('subject_marks') }}">Enter Marks</a>
+        </form>
+
+        <div id="reportMessage"></div>
+
+        <div class="table-scroll">
+        <table id="studentTable">
+            <tr>
+                <th>ID</th>
+                <th>USN</th>
+                <th>Name</th>
+                <th>Overall Attendance %</th>
+                <th>Classes Present / Total</th>
+                <th>Attendance By Subject</th>
+                <th>Today's Classes</th>
+                <th>Marks</th>
+                <th>Status</th>
+                <th>Parent Phone</th>
+                <th>Parent Alert</th>
+                <th>Action</th>
+            </tr>
+
+            {% for student in students %}
+            <tr data-student-id="{{ student['id'] }}">
+                <td>{{ student['id'] }}</td>
+                <td>{{ student['usn'] }}</td>
+                <td><a class="student-profile-link" href="{{ url_for('student_profile', student_id=student['id']) }}">{{ student['name'] }}</a></td>
+                <td>{{ student['attendance'] ~ '%' if student['attendance'] is not none else 'Not assessed' }}</td>
+                <td>{{ class_totals.get(student['id'], '0/0') }}</td>
+                <td>
+                    {% for subject in subject_attendance.get(student['id'], []) %}
+                    <div><strong>{{ subject['subject'] }}:</strong> {{ subject['attended_classes'] }}/{{ subject['total_classes'] }} ({{ subject['attendance_percent'] }}%)</div>
+                    {% else %}
+                    Not recorded
+                    {% endfor %}
+                </td>
+                <td>{{ today_attendance.get(student['id'], 'Not marked') }}</td>
+                <td>
+                    {% for mark in subject_marks.get(student['id'], []) %}
+                    <div><strong>{{ mark['exam_type'] }} · {{ mark['subject'] }}:</strong> {{ mark['marks'] }}/100</div>
+                    {% else %}
+                    {{ student['marks'] if student['marks'] is not none else 'Not assessed' }}
+                    {% endfor %}
+                </td>
+                <td><span class="status-badge status-{{ student['status']|lower|replace(' ', '-') }}">{{ 'Not assessed' if student['status'] == 'PENDING' else student['status'] }}</span></td>
+                <td>{{ student['parent_phone'] or 'N/A' }}</td>
+                <td>
+                    {% set alert = notifications.get(student['id']) %}
+                    {% if alert %}
+                    <div class="parent-alert-entry">
+                        <span class="delivery-status delivery-{{ alert['delivery_status']|replace('_', '-') }}">
+                            {% if alert['delivery_status'] == 'sent' %}Sent
+                            {% elif alert['delivery_status'] == 'failed' %}Delivery failed
+                            {% elif alert['delivery_status'] == 'not_configured' %}Not sent · Twilio not configured
+                            {% else %}Delivery status unknown{% endif %}
+                        </span>
+                        <p>{{ alert['message'] }}</p>
+                    </div>
+                    {% else %}
+                    No alert recorded
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <a href="{{ url_for('student_profile', student_id=student['id']) }}" class="edit-btn">Profile</a>
+                        <a href="{{ url_for('edit_student', student_id=student['id']) }}" class="edit-btn">Edit</a>
+                        {% if current_user_role == 'admin' %}
+                        <form class="delete-form" action="{{ url_for('delete_student', student_id=student['id']) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="delete-btn">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="12">No students added yet. <a href="{{ url_for('home') }}">Add a student to create a profile.</a></td>
+            </tr>
+            {% endfor %}
+        </table>
+        </div>
+
+        <div class="links">
+            <a href="/">Back</a>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.delete-form').forEach(function (form) {
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const confirmed = confirm('Delete this student?');
+                if (!confirmed) return;
+
+                const formData = new FormData(form);
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    const row = form.closest('tr');
+                    if (row) row.remove();
+                    const msg = document.getElementById('reportMessage');
+                    msg.className = 'flash success';
+                    msg.textContent = data.message;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

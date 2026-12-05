@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ student['name'] }} - Student Profile</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        {% include '_navigation.html' %}
+    </div>
+    <main class="container">
+        <header class="heading">
+            <div>
+                <h1>{{ student['name'] }}</h1>
+                <p class="usn">USN: {{ student['usn'] }}</p>
+            </div>
+            <span class="status">{{ student['status'] }}</span>
+        </header>
+
+        <h2>Student Details</h2>
+        <div class="details">
+            <div class="field"><span class="label">Attendance</span><span class="value">{{ student['attendance'] ~ '%' if student['attendance'] is not none else 'Not assessed' }}</span></div>
+            <div class="field"><span class="label">Today's Classes</span><span class="value">{{ today_attendance }}</span></div>
+            <div class="field"><span class="label">Marks</span><span class="value">{{ student['marks'] if student['marks'] is not none else 'Not assessed' }}</span></div>
+            <div class="field"><span class="label">Parent Phone</span><span class="value">{{ student['parent_phone'] or 'N/A' }}</span></div>
+        </div>
+
+        <h2>Parent Details</h2>
+        <div class="details">
+            <div class="field"><span class="label">Father's Name</span><span class="value">{{ student['father_name'] or 'N/A' }}</span></div>
+            <div class="field"><span class="label">Mother's Name</span><span class="value">{{ student['mother_name'] or 'N/A' }}</span></div>
+        </div>
+        <div class="field">
+            <span class="label">Home Address</span>
+            <div class="address">{{ student['address'] or 'N/A' }}</div>
+        </div>
+
+        <h2>Daily Attendance History</h2>
+        <div class="details">
+            {% for record in attendance_history %}
+            <div class="field">
+                <span class="label">{{ record['attendance_date'] }} · {{ record['subject'] }} · {{ record['session_name'] }}</span>
+                <span class="value">{{ 'Present' if record['attended'] else 'Absent' }}</span>
+            </div>
+            {% else %}
+            <div class="field"><span class="value">No daily attendance recorded.</span></div>
+            {% endfor %}
+        </div>
+
+        <h2>Subject-wise marks</h2>
+        <div class="details">
+            {% for mark in subject_marks %}
+            <div class="field">
+                <span class="label">{{ mark['exam_type'] }} · {{ mark['subject'] }}</span>
+                <span class="value">{{ mark['marks'] }}/100</span>
+            </div>
+            {% else %}
+            <div class="field"><span class="value">No subject marks recorded.</span></div>
+            {% endfor %}
+        </div>
+
+        <h2>Attendance By Subject</h2>
+        <div class="details">
+            {% for summary in subject_summary %}
+            <div class="field">
+                <span class="label">{{ summary['subject'] }}</span>
+                <span class="value">{{ summary['attended_classes'] }}/{{ summary['total_classes'] }} classes · {{ summary['attendance_percent'] }}%</span>
+            </div>
+            {% else %}
+            <div class="field"><span class="value">No subject attendance recorded.</span></div>
+            {% endfor %}
+        </div>
+
+        <h2>Latest Parent Alert</h2>
+        {% if notification %}
+        <div class="alert">
+            <span class="delivery-status delivery-{{ notification['delivery_status']|replace('_', '-') }}">
+                {% if notification['delivery_status'] == 'sent' %}Sent
+                {% elif notification['delivery_status'] == 'failed' %}Delivery failed
+                {% elif notification['delivery_status'] == 'not_configured' %}Not sent · Twilio not configured
+                {% else %}Delivery status unknown{% endif %}
+            </span>
+            <p>{{ notification['message'] }}</p>
+        </div>
+        {% else %}
+        <div class="alert">No parent alert has been recorded.</div>
+        {% endif %}
+
+        <nav class="actions">
+            <a class="primary" href="{{ url_for('edit_student', student_id=student['id']) }}">Edit Profile</a>
+            <a class="secondary" href="{{ url_for('report') }}">Back to Report</a>
+        </nav>
+    </main>
+</body>
+</html>
